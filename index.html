@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GST Calculator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="page-shell">
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>
+                    GST Calculator
+                    <span class="badge">Instant tax breakdown</span>
+                </h1>
+                <p class="subtitle">Add line items, choose a GST rate and see a clean split of taxable value, GST and grand total.</p>
+            </div>
+            <div class="header-right">
+                <div>Designed for <strong>quick invoicing</strong></div>
+                <div>All amounts in <strong>INR</strong></div>
+            </div>
+        </div>
+
+        <div class="controls-bar">
+            <div class="rate-group">
+                <label for="gstRate">Default GST rate</label>
+                <div class="select-wrapper">
+                    <select id="gstRate">
+                        <option value="" selected>None (set per item)</option>
+                        <option value="5">5% (Essential)</option>
+                        <option value="12">12% (Standard)</option>
+                        <option value="18">18% (Common)</option>
+                        <option value="28">28% (Luxury)</option>
+                    </select>
+                </div>
+            </div>
+
+            <button onclick="addItem()">
+                <span class="icon">＋</span>
+                <span>Add line item</span>
+            </button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Description</th>
+                    <th>Price (₹)</th>
+                    <th>Qty</th>
+                    <th>GST %</th>
+                    <th>GST Amt (₹)</th>
+                    <th>Total (₹)</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+
+        <div class="calculate-bar">
+            <button type="button" class="calculate-btn" onclick="autoClassifyAllItems()">
+                <span class="icon">🔍</span>
+                <span>Auto-classify GST</span>
+            </button>
+            <button type="button" class="calculate-btn" onclick="validateAllItems()">
+                <span class="icon">✓</span>
+                <span>Validate items</span>
+            </button>
+            <button type="button" class="calculate-btn" onclick="calculateTotals()">
+                <span class="icon">⟳</span>
+                <span>Calculate totals</span>
+            </button>
+        </div>
+
+        <div class="summary-box">
+            <div class="summary-left">
+                <p>
+                    <span class="label">Sub‑total (before GST)</span>
+                    <span class="currency">₹ <span id="subTotal">--</span></span>
+                </p>
+                <p>
+                    <span class="label">Total GST</span>
+                    <span class="currency">₹ <span id="totalGST">--</span></span>
+                </p>
+            </div>
+            <div class="summary-right">
+                <p class="summary-title">Payable amount</p>
+                <p class="grand-amount">
+                    <small>₹</small><span id="grandTotal">--</span>
+                </p>
+            </div>
+        </div>
+
+        <div class="invoice-section">
+            <div class="invoice-card">
+                <div class="invoice-card-header">
+                    <div>
+                        <p class="eyebrow">GST invoice generator</p>
+                        <h2>Create a ready-to-share invoice</h2>
+                        <p class="eyebrow-sub">Fill party details, then generate a print-friendly invoice that uses the items above.</p>
+                    </div>
+                    <button type="button" class="outline-btn" onclick="generateInvoice()">Generate invoice</button>
+                </div>
+
+                <div class="invoice-form-grid">
+                    <div class="invoice-field">
+                        <label for="invoiceNumber">Invoice number</label>
+                        <input id="invoiceNumber" type="text" placeholder="INV-001">
+                    </div>
+                    <div class="invoice-field">
+                        <label for="invoiceDate">Invoice date</label>
+                        <input id="invoiceDate" type="date">
+                    </div>
+                    <div class="invoice-field">
+                        <label for="supplyPlace">Place of supply</label>
+                        <input id="supplyPlace" type="text" placeholder="Bengaluru, KA">
+                    </div>
+                    <div class="invoice-field">
+                        <label for="sellerName">Provided by</label>
+                        <input id="sellerName" type="text" value="InvoGen Cloud" readonly>
+                    </div>
+                    <div class="invoice-field">
+                        <label for="sellerGST">Website GSTIN</label>
+                        <input id="sellerGST" type="text" value="29IVGEN1234F1Z8" readonly>
+                    </div>
+                    <div class="invoice-field span-2">
+                        <label for="sellerAddress">Registered address</label>
+                        <textarea id="sellerAddress" rows="2" readonly>InvoGen Cloud HQ, Barasat, 700126</textarea>
+                    </div>
+                    <div class="invoice-field">
+                        <label for="buyerName">Bill to</label>
+                        <input id="buyerName" type="text" placeholder="Client name">
+                    </div>
+                    <div class="invoice-field">
+                        <label for="buyerGST">Buyer GSTIN</label>
+                        <input id="buyerGST" type="text" placeholder="29ABCDE1234F1Z6">
+                    </div>
+                    <div class="invoice-field span-2">
+                        <label for="buyerAddress">Buyer address</label>
+                        <textarea id="buyerAddress" rows="2" placeholder="Street, City, PIN"></textarea>
+                    </div>
+                    <div class="invoice-field span-2">
+                        <label for="invoiceNotes">Notes / terms</label>
+                        <textarea id="invoiceNotes" rows="2" placeholder="Thank you for your business."></textarea>
+                    </div>
+                </div>
+
+                <div class="invoice-actions">
+                    <button type="button" class="ghost-btn" onclick="resetInvoiceForm()">Reset form</button>
+                    <button type="button" id="downloadInvoiceBtn" class="secondary-btn" onclick="downloadInvoice()" disabled>Print / download</button>
+                </div>
+            </div>
+
+            <div id="invoicePreview" class="invoice-preview" data-ready="false" aria-live="polite">
+                <div class="invoice-placeholder">
+                    <p>No GST invoice yet</p>
+                    <small>Fill the form and click "Generate invoice" to see a preview.</small>
+                </div>
+            </div>
+        </div>
+
+        <p class="footer-note">Tip: Start by choosing your most common GST rate, then add individual items. All calculations are done locally in your browser.</p>
+    </div>
+</div>
+
+<div class="chat-launcher" onclick="toggleChat()" aria-label="Open GST assistant">
+    <span class="bubble-icon">💬</span>
+    <span>AI GST help</span>
+</div>
+
+<div id="chatBox" class="chat-box" aria-live="polite">
+    <div class="chat-header">
+        <div>
+            <p class="chat-title">AI GST Assistant</p>
+            <p class="chat-subtitle">Ask GST rates or how to use the calculator</p>
+        </div>
+        <button type="button" class="chat-close" onclick="toggleChat()" aria-label="Close chat">×</button>
+    </div>
+    <div id="chatMessages" class="chat-messages">
+        <div class="msg ai-msg">Hi! I'm your GST assistant. Ask me GST rates, rules, or how to use the calculator.</div>
+    </div>
+    <div class="chat-input-bar">
+        <input id="chatInput" type="text" placeholder="Ask about GST..." onkeydown="if (event.key === 'Enter') sendMessage();">
+        <button type="button" class="chat-send" onclick="sendMessage()">Send</button>
+    </div>
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>
+
+
